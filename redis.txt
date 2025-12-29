@@ -1,0 +1,53 @@
+                                                    Initialise Redis Docker
+docker run -d \
+  --name flash-sale-redis \
+  --network flash-sale-net \
+  -p 6379:6379 \
+  -v redis-data:/data \
+  redis:7 \
+  redis-server --appendonly yes
+                                                    Open Redis-cli
+docker exec -it flash-sale-redis redis-cli
+                                                    Set inventory count
+SET inventory:IPHONE_15 100
+SETNX inventory:IPHONE_15 100 (Set only if key doesn't exists)
+                                                    Check inventory count
+GET inventory:IPHONE_15
+                                                    Atomic increment && decrement
+INCR inventory:IPHONE_15
+DECR inventory:IPHONE_15
+                                                    Watch live changes
+docker exec -it flash-sale-redis redis-cli MONITOR
+                                                    Redis LUA Scripts
+Plain Java + Redis commands (without Lua)
+count = GET inventory
+if (count > 0) {
+    DECR inventory
+}
+
+What Redis guarantees: GET → atomic, DECR → atomic
+
+What Redis does NOT guarantee : The combination GET + IF + DECR is NOT atomic
+
+Why it breaks under load : between these two commands:
+
+Client A: GET inventory -> 1
+--- context switch ---
+Client B: GET inventory -> 1
+Client B: DECR -> 0
+--- context switch ---
+Client A: DECR -> -1 ❌
+
+
+Redis being single-threaded does not help here because: Commands are atomic individually, Multiple commands from different clients interleave
+
+That’s exactly what we saw in logs-without-lua.txt
+
+With Lua:
+local stock = redis.call("GET", key)
+if tonumber(stock) <= 0 then
+    return -1
+end
+return redis.call("DECR", key)
+
+Why this works : Redis executes the entire Lua script as one unit, No other command can run in between, No context switch, No race condition, To Redis, this is one command, not many.

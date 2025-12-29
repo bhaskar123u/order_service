@@ -1,0 +1,51 @@
+																														Mysql docker setup
+
+docker run -d \
+  --name mysql-server \
+  --network flash-sale-net \
+  -e MYSQL_ROOT_PASSWORD='<your-mysql-password>' \
+  -v mysql-data:/var/lib/mysql \
+  -p 3306:3306 \
+  mysql:8.0
+
+docker exec -i mysql-server mysql -uroot -p'<your-mysql-db-password>' -e \
+"CREATE USER IF NOT EXISTS '<root-username>'@'%' IDENTIFIED BY '<your-mysql-db-password>';
+GRANT ALL PRIVILEGES ON *.* TO '<root-username>'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;"
+
+this creates user with -> [
+  Username : <root-username>
+  Host     : %
+  Privileges: ALL
+]
+
+If running for the first time, install mysql client in system
+{
+	1. brew install mysql-client
+	2. echo 'export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"' >> ~/.zshrc
+	3. source ~/.zshrc
+	4. mysql --version
+}
+OR Use the MySQL client inside the Docker container : docker exec -it mysql-server mysql -u <root-username> -p'<your-mysql-db-password>'
+
+test the connection -> mysql -h 127.0.0.1 -P 3306 -u <root-username> -p'<your-mysql-db-password>'
+
+Now before connecting via DBeaver, we need to start the server -> docker start mysql-server -> docker ps -> this will these logs
+mysql-server   mysql:8.0   ...   0.0.0.0:3306->3306/tcp
+
+
+																				How macOS is internally connecting to mysql server running on docker
+
+macOS
+ ├── mysql (client)
+ │     |
+ │     | TCP 3306
+ │     v
+Docker
+ └── mysql:8.0 container (server)
+
+terminal command : mysql -h 127.0.0.1 -P 3306 -u bsharan -p
+OR mycli -h localhost -P 3306 -u <root-username>
+password: <your-mysql-db-password>
+
+Optional set this : pager less -SFX
