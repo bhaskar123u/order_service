@@ -67,6 +67,8 @@ Orders - (this will be created automatically by order entity)
 
 ### Redis data setup
 Start redis in same docker network, use below command
+
+```
 docker run -d \
   --name flash-sale-redis \
   --network flash-sale-net \
@@ -74,15 +76,18 @@ docker run -d \
   -v redis-data:/data \
   redis:7 \
   redis-server --appendonly yes
+```
 
 Enter redis container and add k-v
 
+```
 ~ % docker exec -it flash-sale-redis redis-cli
 127.0.0.1:6379> set inventory:IPHONE_15 100
 OK
 127.0.0.1:6379> get inventory:IPHONE_15
 "100"
 127.0.0.1:6379> exit
+```
 
 ---
 
@@ -101,12 +106,15 @@ Run script to create 2 containers, if you want more container, make changes in n
 - ./rolling-restart-order-service.sh
 
 Start NGINX
+
+```
 docker run -d \
   --name flash-sale-nginx \
   --network flash-sale-net \
   -p 9090:80 \
   -v $(pwd)/nginx.conf:/etc/nginx/nginx.conf:ro \
   nginx:latest
+```
 
 Start load testing
 - ./run-k6.sh
